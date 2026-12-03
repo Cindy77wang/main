@@ -1,0 +1,426 @@
+% Problem Set 3: Covariance Models. Compile with: pdflatex covariance_ps.tex (run twice).
+% Data: get_data.py. Numbers and figures: covariance_ps.py (results.json, figures/).
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+
+\newcommand{\E}{\mathbb{E}}
+
+\title{\textbf{Problem Set 3: Covariance Models}}
+\author{MGT 927}  % add your name here
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+We use daily total returns for MSFT, CAT, IBM, MMM and MRK from 3 January 1990 to 30 September
+2026, 9,253 trading days, in percent per day. Stock returns are computed from Yahoo Finance's
+split- and dividend-adjusted closing prices, which also account for the spin-offs of Organon
+(MRK, 2021), Kyndryl (IBM, 2021) and Solventum (MMM, 2024). The market return in Question 3 is
+the Fama--French market return (excess return plus the risk-free rate), the value-weighted
+return of all CRSP common stocks on NYSE, AMEX and NASDAQ. We checked both sources against
+CRSP over 1990--2020: the Yahoo MSFT series has a correlation of 0.9997 with CRSP's MSFT
+returns, and the Fama--French market return has a correlation of 0.998 with CRSP's
+value-weighted index. The sample ends when the Fama--French daily file ends. All likelihoods
+are coded by hand and maximized numerically. The code is in \texttt{get\_data.py} and
+\texttt{covariance\_ps.py}.
+
+%=====================================================================
+\section{Question 1}
+
+\subsection{(a) Which pairs should be most and least correlated?}
+
+Before estimating anything we expected CAT and MMM to be the most correlated pair and CAT and
+MRK the least. Two stocks are correlated because they load on the same market factor and,
+beyond that, because they share an industry. CAT and MMM have both. Caterpillar sells
+construction and mining equipment and 3M sells industrial and consumer materials, so both
+depend on global manufacturing activity, capital spending and commodity prices, and the same
+news about the industrial cycle moves both stocks on the same day. MSFT and IBM, the two
+technology companies, should be the next most correlated pair for the same reason.
+
+CAT and MRK sit at opposite ends of the business cycle. Demand for heavy machinery collapses in
+recessions and booms with commodity investment, which makes CAT the most cyclical stock of the
+five. Demand for prescription drugs barely moves with the economy, so MRK should have the
+lowest market exposure, and its largest moves come from drug approvals, trial results and
+litigation that have nothing to do with the other four companies. With little shared industry
+news and the weakest combined exposure to the business cycle, CAT--MRK should be the least
+correlated pair.
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & MSFT & CAT & IBM & MMM & MRK \\
+\midrule
+MSFT & 1 & 0.33 & 0.41 & 0.32 & 0.28 \\
+CAT  & & 1 & 0.34 & \textbf{0.48} & \textbf{0.26} \\
+IBM  & & & 1 & 0.34 & 0.26 \\
+MMM  & & & & 1 & 0.30 \\
+MRK  & & & & & 1 \\
+\midrule
+Market beta & 1.14 & 1.08 & 0.87 & 0.79 & 0.68 \\
+Annual volatility & 31.4\% & 32.0\% & 28.1\% & 24.0\% & 26.5\% \\
+\bottomrule
+\end{tabular}
+\caption{Full-sample correlations of daily returns, 1990--2026.}
+\end{table}
+
+The data agree with both choices. CAT--MMM has the highest correlation, 0.48, followed by
+MSFT--IBM at 0.41. CAT--MRK has the lowest, 0.256, essentially tied with IBM--MRK (0.257), and
+the four pairs that involve MRK are the four least correlated. MRK's market beta of 0.68 is the
+lowest of the five, which confirms that its returns are driven less by the economy than the
+others. The industry channel is also visible after removing the market. In the factor model of
+Question 3, the residuals of CAT and MMM have a correlation of 0.19, by far the largest residual
+correlation among the ten pairs.
+
+\subsection{(b) Correlation dynamics with a cDCC(1,1) model}
+
+We estimate the model in two steps. First, each stock gets a Gaussian GARCH(1,1),
+$r_{i,t}=\mu_i+\sigma_{i,t}z_{i,t}$ with
+$\sigma_{i,t}^2=\omega_i+\alpha_i(r_{i,t-1}-\mu_i)^2+\beta_i\sigma_{i,t-1}^2$, estimated by
+quasi-maximum likelihood. Second, the standardized residuals $z_t$ follow Aielli's corrected
+DCC,
+\begin{gather*}
+Q_t=(1-a-b)\,S+a\,z^*_{t-1}z^{*\prime}_{t-1}+b\,Q_{t-1},\qquad
+z^*_t=\operatorname{diag}(Q_t)^{1/2}z_t,\\
+R_t=\operatorname{diag}(Q_t)^{-1/2}\,Q_t\,\operatorname{diag}(Q_t)^{-1/2},
+\end{gather*}
+and $(a,b)$ maximize the correlation part of the Gaussian log likelihood,
+$-\tfrac12\sum_t\big(\log|R_t|+z_t'R_t^{-1}z_t-z_t'z_t\big)$. The correction matters for
+estimating $S$. In the original DCC, $Q_t$ is driven by $z_{t-1}z_{t-1}'$, and the usual
+practice of setting $S$ to the sample correlation of $z_t$ is inconsistent, because in that
+model $\E[z_tz_t']\neq S$. Rescaling the shocks by $\operatorname{diag}(Q_t)^{1/2}$ makes
+$\E[z^*_tz^{*\prime}_t]=S$, so $S$ can be estimated by the sample second moment of $z^*_t$. Since
+$z^*_t$ depends on $(a,b)$, we alternate between the two until $S$ stops changing, which takes
+five rounds.
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & $\mu$ & $\omega$ & $\alpha$ & $\beta$ & $\alpha+\beta$ \\
+\midrule
+MSFT & 0.113 (0.017) & 0.055 (0.030) & 0.068 (0.021) & 0.919 (0.026) & 0.987 (0.007) \\
+CAT  & 0.103 (0.019) & 0.058 (0.026) & 0.041 (0.011) & 0.945 (0.016) & 0.985 (0.007) \\
+IBM  & 0.057 (0.016) & 0.032 (0.021) & 0.043 (0.018) & 0.947 (0.023) & 0.990 (0.007) \\
+MMM  & 0.051 (0.014) & 0.009 (0.008) & 0.019 (0.007) & 0.977 (0.011) & 0.996 (0.004) \\
+MRK  & 0.068 (0.016) & 0.114 (0.094) & 0.051 (0.021) & 0.908 (0.051) & 0.958 (0.033) \\
+\midrule
+\multicolumn{6}{l}{cDCC: \ $a=0.0109$ (0.0018), \ $b=0.9842$ (0.0036), \ $a+b=0.9951$} \\
+\bottomrule
+\end{tabular}
+\caption{First-step GARCH(1,1) and second-step cDCC(1,1) estimates; robust s.e.\ in
+parentheses. The cDCC standard errors ignore the estimation error from the first step.}
+\end{table}
+
+The correlation dynamics are large and persistent. Each day's cross-product of shocks moves the
+correlation matrix only a little ($a=0.011$), but the matrix remembers almost everything
+($b=0.984$), so a shock to correlations takes about 140 trading days, or seven months, to fade
+by half. Constant correlation is rejected decisively: the likelihood ratio against the model
+with $R_t$ fixed at the sample correlation of $z_t$ is 1,384 for two extra parameters. The
+figure shows that the fitted correlations track a rolling one-year sample correlation closely
+but react faster to new information.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/dcc_correlations.png}
+\caption{cDCC(1,1) conditional correlations for the ten pairs, with the rolling one-year sample
+correlation and the full-sample correlation.}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Pair & Full sample & Mean & S.d. & 5th pct. & 95th pct. & Maximum (date) \\
+\midrule
+MSFT--CAT & 0.33 & 0.31 & 0.13 & 0.09 & 0.53 & 0.64 (Jan 2009) \\
+MSFT--IBM & 0.41 & 0.38 & 0.14 & 0.14 & 0.59 & 0.70 (Apr 2003) \\
+MSFT--MMM & 0.32 & 0.31 & 0.13 & 0.09 & 0.52 & 0.65 (Dec 2008) \\
+MSFT--MRK & 0.28 & 0.25 & 0.13 & 0.02 & 0.46 & 0.62 (Dec 2008) \\
+CAT--IBM  & 0.34 & 0.33 & 0.13 & 0.11 & 0.56 & 0.67 (Jun 2020) \\
+CAT--MMM  & 0.48 & 0.45 & 0.13 & 0.23 & 0.67 & 0.75 (Dec 2011) \\
+CAT--MRK  & 0.26 & 0.22 & 0.12 & 0.02 & 0.45 & 0.60 (Dec 2008) \\
+IBM--MMM  & 0.34 & 0.34 & 0.13 & 0.11 & 0.55 & 0.67 (Dec 2008) \\
+IBM--MRK  & 0.26 & 0.24 & 0.13 & 0.04 & 0.47 & 0.63 (Dec 2008) \\
+MMM--MRK  & 0.30 & 0.28 & 0.13 & 0.07 & 0.49 & 0.68 (Dec 2008) \\
+\bottomrule
+\end{tabular}
+\caption{Distribution of the fitted cDCC correlations over time.}
+\end{table}
+
+For every pair the range is wide compared with the level. The standard deviation over time is
+0.12 to 0.14, and the 5th and 95th percentiles are typically 0.4 apart, so a pair with a
+full-sample correlation of 0.3 spends long stretches near zero and others near 0.5. The
+dynamics also have a clear structure. Correlations were low in 1993--1995 and again around 2000,
+when the technology boom and its collapse pulled MSFT and IBM away from the industrial and
+pharmaceutical stocks. They were highest from 2008 to 2012, and they have fallen since 2020: the
+average across the ten pairs reached its lowest value of the sample, 0.09, in August 2026, and
+the MSFT--CAT correlation turned negative ($-0.21$ in July 2026).
+
+\subsection{(c) A period when all correlations spike}
+
+All ten correlations peaked together in late 2008. To find periods when every pair is high at
+the same time, we rank each pair's correlation within its own history and look for the date on
+which the lowest of the ten ranks is highest. That date is 2 December 2008: every pair was above
+its own 98.7th percentile, and the average correlation, 0.65, was the highest of the sample. The
+event is the financial crisis that followed the bankruptcy of Lehman Brothers in September 2008.
+The threat to the banking system and the global recession it foreshadowed were the dominant news
+for every company at once, so firm-specific news mattered little and the five stocks moved
+together. Market volatility, from a GARCH(1,1) on the market return, peaked at 86\% a year on
+16 October 2008. Correlations kept rising for another six weeks because $b=0.984$ makes them
+adjust slowly. The same pattern appears, less strongly, in September 2011 (the US credit
+downgrade and the euro-area debt crisis) and April 2020 (the COVID crash).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/avg_correlation.png}
+\caption{Average of the ten cDCC correlations (top) and GARCH(1,1) market volatility (bottom).
+Dotted lines mark the three dates on which all ten pairs were jointly highest.}
+\end{figure}
+
+%=====================================================================
+\section{Question 2}
+
+\subsection{(a) Minimum-variance weights from the full-sample covariance matrix}
+
+The minimum-variance portfolio is $w=\Sigma^{-1}\mathbf 1/(\mathbf 1'\Sigma^{-1}\mathbf 1)$.
+With $\Sigma$ equal to the full-sample covariance matrix of daily returns, the weights are as
+follows.
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & MSFT & CAT & IBM & MMM & MRK \\
+\midrule
+Static MVP weight & 10.8\% & 5.9\% & 19.6\% & 34.2\% & 29.6\% \\
+\bottomrule
+\end{tabular}
+\caption{Minimum-variance weights from the full-sample covariance matrix. The portfolio's
+in-sample volatility is 18.6\% a year.}
+\end{table}
+
+All five weights are positive. The portfolio leans on MMM, the least volatile stock, and on
+MRK, which is the least correlated with the others, and it holds little of CAT, which is the
+most volatile stock and the one most correlated with MMM.
+
+\subsection{(b) Time-varying weights from the cDCC model}
+
+At each date we form the one-step-ahead covariance matrix $H_t=D_tR_tD_t$, where $D_t$ is
+the diagonal matrix of GARCH volatilities and $R_t$ the matrix of cDCC correlations, both built
+from information up to $t-1$. The weights are
+$w_t=H_t^{-1}\mathbf 1/(\mathbf 1'H_t^{-1}\mathbf 1)$. To separate the effect of time-varying
+correlations from that of time-varying volatilities, we also compute weights from
+$H_t=D_t\bar RD_t$ with a constant correlation matrix $\bar R$ (the CCC model).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/mvp_weights.png}
+\caption{Minimum-variance weights over time: cDCC (coloured), constant correlation with GARCH
+volatilities (grey) and the static full-sample weights (dashed).}
+\end{figure}
+
+\subsection{(c) How much do the weights change, and what does it mean in practice?}
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & Static & \multicolumn{6}{c}{cDCC weights over time} \\
+\cmidrule(lr){3-8}
+ & weight & Mean & 5th pct. & 95th pct. & Min. & Max. & Mean gap to static \\
+\midrule
+MSFT & 10.8 & 13.8 & $-3.8$ & 33.2 & $-15.7$ & 61.7 & 9.2 \\
+CAT  & 5.9  & 6.3  & $-9.5$ & 20.9 & $-22.8$ & 38.3 & 6.9 \\
+IBM  & 19.6 & 22.3 & 4.4  & 41.7 & $-11.4$ & 66.6 & 9.6 \\
+MMM  & 34.2 & 30.4 & 5.3  & 53.3 & $-9.5$  & 85.0 & 12.1 \\
+MRK  & 29.6 & 27.3 & 11.2 & 48.8 & $-2.3$  & 93.1 & 9.7 \\
+\bottomrule
+\end{tabular}
+\caption{Dynamic minimum-variance weights compared with the static weights, in percent. The
+last column is the average absolute difference from the static weight, in percentage points.}
+\end{table}
+
+The weights change a great deal. On average the cDCC weights equal the static ones, but on a
+typical day each weight is about 9.5 percentage points away from its static value. On 88\% of
+days at least one weight is more than 10 points away, and on 32\% of days the portfolio is short
+at least one stock, which the static portfolio never is. MRK's weight ranges from about zero to
+93\%, and MMM's from $-10\%$ to 85\%. Rebalancing daily to these weights would turn the
+portfolio over 16.8 times a year.
+
+Most of this movement comes from changing volatilities, but changing correlations add to it.
+The constant-correlation weights are already 8.8 points from the static ones on average, and
+the cDCC weights differ from them by another 3.9 points. Correlation dynamics are responsible
+for the extremes: CAT's lowest weight is $-23\%$ under cDCC against $-7\%$ with constant
+correlations, MRK's highest is 93\% against 69\%, and the share of days with a short position
+rises from 23\% to 32\%. When the correlation between CAT and MMM is high, for example, the model
+shorts the more volatile of the two to hedge the other.
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Realized volatility (\% a year) & Static & Constant corr. & cDCC & Equal weight \\
+\midrule
+1990--2026 & 18.6 & 18.4 & 18.0 & 19.4 \\
+1990--1999 & 17.3 & 17.2 & 17.0 & 18.1 \\
+2000--2009 & 21.7 & 21.4 & 20.9 & 22.8 \\
+2010--2019 & 15.4 & 15.3 & 15.0 & 16.3 \\
+2020--2026 & 20.0 & 19.6 & 19.1 & 20.1 \\
+\bottomrule
+\end{tabular}
+\caption{Realized volatility of the portfolios. The static weights use the full-sample
+covariance matrix, which an investor would not have known in advance.}
+\end{table}
+
+The movement is not noise. The cDCC portfolio has the lowest realized volatility in every
+decade, and over the full sample it has 6\% less variance than the static portfolio (18.0\%
+against 18.6\% volatility), even though the static weights were chosen with hindsight to
+minimize variance over this very sample. The constant-correlation portfolio sits in between,
+so both volatility and correlation dynamics contribute to the improvement.
+
+For portfolio management this has three implications. First, a minimum-variance portfolio
+built from a long-run covariance matrix is not minimum variance at most points in time: the
+right weights move by tens of percentage points as volatilities and correlations change, and
+they change most in crises, which is when risk control matters most. Second, the gain does not
+require trading every day. Because correlations and volatilities are persistent, holding the
+cDCC weights fixed for a month gives the same realized volatility (18.0\%) with a quarter of the
+turnover (4.2 times a year instead of 16.8). At a cost of 10 basis points per unit traded, daily
+rebalancing would cost about 1.7\% a year, monthly rebalancing about 0.4\%. In practice one
+should update the covariance forecast often but trade slowly, through monthly rebalancing,
+no-trade bands or turnover limits. Third, the unconstrained dynamic weights are often short and
+sometimes extremely concentrated, so a manager would add long-only or position limits and
+accept a little more variance in exchange for a portfolio that does not depend on the precise
+estimate of a single correlation.
+
+%=====================================================================
+\section{Question 3 (PhD): Factor GARCH}
+
+The model is
+\[
+r_{i,t}=\beta_i\,r_{m,t}+\varepsilon_{i,t},\qquad r_{m,t}=\mu+\sigma_t\eta_{m,t},\qquad
+\sigma_t^2=\omega+\alpha(r_{m,t-1}-\mu)^2+\beta\sigma_{t-1}^2,
+\]
+with $\eta_{m,t}\sim N(0,1)$ and $\varepsilon_{i,t}\sim N(0,\sigma_i^2)$ independent over time,
+across stocks and of the market. The likelihood factors into a market part and one part per
+stock. The market part is a Gaussian GARCH(1,1), which gives $\mu=0.073$ (0.008),
+$\omega=0.021$ (0.004), $\alpha=0.109$ (0.011) and $\beta=0.874$ (0.012). Given the market
+return, each stock's part is a normal regression without intercept, so the MLE of $\beta_i$ is
+the no-intercept OLS coefficient and $\hat\sigma_i^2$ is the mean squared residual. The betas are
+1.14 (MSFT), 1.08 (CAT), 0.87 (IBM), 0.79 (MMM) and 0.68 (MRK), with residual volatilities of
+19\% to 25\% a year. The model implies
+\[
+\operatorname{Cov}_{t-1}(r_{i,t},r_{j,t})=\beta_i\beta_j\sigma_t^2,\qquad
+\rho_{ij,t}=\frac{\beta_i\beta_j\sigma_t^2}{\sqrt{(\beta_i^2\sigma_t^2+\sigma_i^2)(\beta_j^2\sigma_t^2+\sigma_j^2)}} .
+\]
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/factor_vs_dcc.png}
+\caption{Conditional correlations from the factor GARCH model and from the cDCC(1,1) model.}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Mean correlation} & Residual & Correlation \\
+Pair & cDCC & Factor & correlation & of the two paths \\
+\midrule
+MSFT--CAT & 0.31 & 0.32 & $-0.11$ & 0.41 \\
+MSFT--IBM & 0.38 & 0.29 & 0.08 & 0.37 \\
+MSFT--MMM & 0.31 & 0.31 & $-0.11$ & 0.36 \\
+MSFT--MRK & 0.25 & 0.24 & $-0.04$ & 0.34 \\
+CAT--IBM  & 0.33 & 0.27 & 0.00 & 0.45 \\
+CAT--MMM  & 0.45 & 0.29 & 0.19 & 0.48 \\
+CAT--MRK  & 0.22 & 0.23 & $-0.04$ & 0.45 \\
+IBM--MMM  & 0.34 & 0.26 & 0.02 & 0.38 \\
+IBM--MRK  & 0.24 & 0.21 & 0.00 & 0.34 \\
+MMM--MRK  & 0.28 & 0.22 & 0.04 & 0.43 \\
+\bottomrule
+\end{tabular}
+\caption{Factor GARCH and cDCC correlations compared. The residual correlation is the sample
+correlation of the factor-model residuals, which the model assumes to be zero.}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Period & cDCC & Factor GARCH & Market volatility \\
+\midrule
+1999--2000 technology boom & 0.19 & 0.37 & 19.9\% \\
+Sep 2008--Jun 2009 financial crisis & 0.53 & 0.67 & 41.8\% \\
+Feb--May 2020 COVID crash & 0.51 & 0.69 & 48.8\% \\
+2017, a calm year & 0.25 & 0.12 & 9.3\% \\
+\bottomrule
+\end{tabular}
+\caption{Average of the ten pairwise correlations in selected periods, and the average GARCH
+market volatility (annualized).}
+\end{table}
+
+The two models agree on the broad pattern but differ in ways that follow directly from the
+factor model's structure. In the factor model every correlation is a function of a single
+state variable, the market variance $\sigma_t^2$. All ten correlations therefore rise and fall
+together, and they rise whenever the market is volatile, whatever happens to the individual
+companies. The two models do share the major spikes in 2008, 2011 and 2020, and the paths have
+a correlation of 0.34 to 0.48 pair by pair (0.49 for the average). Beyond that, the factor
+model's restrictions show up in three places.
+
+The first is the level of correlations within an industry. Because the residuals are assumed
+uncorrelated, the market is the only source of comovement, so the model misses industry
+links. It puts the CAT--MMM correlation at 0.29 on average against 0.45 from cDCC, and MSFT--IBM
+at 0.29 against 0.38; the residual correlations of these pairs, 0.19 and 0.08, are exactly the
+missing piece. For pairs with no common industry, such as MSFT--CAT, MSFT--MRK and CAT--MRK, the
+two models agree on the level to within 0.01.
+
+The second is that the factor model overshoots in crises and undershoots in calm markets.
+Idiosyncratic variance is constant, so when market variance rises tenfold in a crisis the
+correlations are pushed toward one: the factor model's average correlation is 0.67 in 2008--09
+and 0.69 in the COVID crash, against 0.53 and 0.51 from cDCC, and individual pairs reach 0.95.
+In calm years it goes the other way, 0.12 against 0.25 in 2017. In the data, firm-specific
+volatility also rises in crises, which keeps correlations further from one than the model
+predicts.
+
+The third is that it cannot produce falling correlations in volatile markets. In 1999--2000
+market volatility was above average, so the factor model raises correlations to 0.37, but the
+cDCC correlations fell to 0.19 because technology stocks and old-economy stocks moved in
+different directions. The same limitation shows in 2025--2026, when the cDCC correlations fell
+to the lowest levels of the sample, some below zero, while the factor model kept them near 0.2.
+
+The data prefer the cDCC model clearly. The Gaussian log likelihood of the five stock returns is
+$-84{,}515$ under cDCC and $-87{,}510$ under the factor model, a difference of about 3,000 for
+8 extra parameters. The factor model's strengths are parsimony and economic structure. It needs
+$2N+4$ parameters, so it extends to hundreds of stocks, it always produces a valid covariance
+matrix, and it explains why correlations rise in market-wide sell-offs. Its weaknesses come from
+holding the residual variances constant and ignoring industry factors. Letting each residual
+variance follow its own GARCH process and adding an industry factor for the industrial stocks
+would remove most of the gap.
+
+\end{document}
