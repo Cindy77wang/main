@@ -1,0 +1,41 @@
+body {
+  font-family: "Bitstream Charter", "Charter", "DejaVu Serif", serif;
+  font-size: 10.5pt;
+  line-height: 1.42;
+  color: #191919;
+  max-width: 7in;
+  margin: 0 auto;
+}
+h1, h2, h3, h4 { font-family: "Inter", "DejaVu Sans", sans-serif; color: #191919; line-height: 1.2; }
+h1 { font-size: 20pt; margin: 0 0 4pt 0; }
+h2 { font-size: 14pt; margin-top: 22pt; border-bottom: 1px solid #c2c2c2; padding-bottom: 3pt; break-after: avoid; }
+h3 { font-size: 11.5pt; margin-top: 16pt; break-after: avoid; }
+h4 { font-size: 10.5pt; margin-top: 12pt; break-after: avoid; }
+p { margin: 6pt 0; }
+.subtitle, header p.author, header p.date { font-family: "Inter", sans-serif; color: #666666; margin: 2pt 0; }
+header { margin-bottom: 14pt; }
+header .title { margin-bottom: 4pt; }
+table {
+  border-collapse: collapse;
+  margin: 8pt auto 12pt auto;
+  font-family: "Inter", "DejaVu Sans", sans-serif;
+  font-size: 8.2pt;
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+thead th { border-top: 1.2px solid #191919; border-bottom: 0.8px solid #191919; padding: 3pt 6pt; vertical-align: bottom; }
+tbody td { padding: 1.6pt 6pt; }
+tbody tr:last-child td { border-bottom: 1.2px solid #191919; }
+caption, .table-note { font-family: "Inter", sans-serif; font-size: 8pt; color: #666666; }
+figure { margin: 10pt 0; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 7.4in; }
+figcaption { font-family: "Inter", sans-serif; font-size: 8.3pt; color: #666666; text-align: left; margin-top: 4pt; }
+img { max-width: 100%; }
+code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 8.6pt; }
+pre { background: #f6f6f6; padding: 6pt 8pt; border-radius: 3px; font-size: 8.4pt; overflow-x: auto; }
+blockquote { margin: 8pt 0; padding: 4pt 10pt; border-left: 3px solid #257de0; background: #f5f9fe; color: #191919; }
+.note { font-size: 9pt; color: #666666; }
+ul, ol { margin: 4pt 0 4pt 18pt; padding-left: 4pt; }
+li { margin: 2pt 0; }
+math { font-size: 105%; }
+.pagebreak { break-before: page; }

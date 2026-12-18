@@ -1,0 +1,5 @@
+# Results are small and referenced by the report: keep them (the repo root ignores output/).
+!output/
+# Licensed (CRSP) and downloaded data never go into git.
+data/
+report/ps05_report.html
