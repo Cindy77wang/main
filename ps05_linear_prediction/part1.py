@@ -354,7 +354,7 @@ def fig_lasso(lb: dict, path) -> None:
     for c, j in enumerate(lead):
         ax_c.plot(la[keep], lb["coefs"][j][keep], color=L.SERIES[c], lw=1.5,
                   label=f"{names[j]}: {L.DESC.get(names[j], names[j])}")
-    ax_c.legend(loc="lower right", fontsize=7, handlelength=1.5, borderaxespad=0.2)
+    ax_c.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=7, handlelength=1.5)
     ax_c.axvline(la[lb["i_aic"]], color=L.SERIES[1], lw=0.8)
     ax_c.text(la[lb["i_aic"]] - 0.02, ax_c.get_ylim()[0], "AIC λ", color=L.SERIES[1], fontsize=7.5, va="bottom",
               ha="right")
