@@ -3,3 +3,4 @@
 # Licensed (CRSP) and downloaded data never go into git.
 data/
 report/ps05_report.html
+report/*.html

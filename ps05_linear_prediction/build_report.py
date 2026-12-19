@@ -139,23 +139,34 @@ def render(template: str, ctx: dict) -> str:
 
 
 def main() -> None:
+    import argparse  # noqa: PLC0415
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--part1-only", action="store_true",
+                    help="write report/ps05_part1_answers.pdf with questions 1-6 only")
+    args = ap.parse_args()
     ctx = context()
     p2 = L.OUT / "part2" / "results.json"
-    if p2.exists():
+    tpl = (REPORT / "report_template.md").read_text()
+    stem = "ps05_report"
+    if args.part1_only:
+        stem = "ps05_part1_answers"
+        tpl = tpl.split("<!-- PART II -->")[0].replace('<div class="pagebreak"></div>', "").rstrip() + "\n"
+        tpl = tpl.replace('subtitle: "Linear prediction, shrinkage, factor models and model selection"',
+                          'subtitle: "Part I: questions 1–6"')
+    elif p2.exists():
         from build_report_part2 import context_part2  # noqa: PLC0415
         ctx.update(context_part2(json.loads(p2.read_text())))
-    tpl = (REPORT / "report_template.md").read_text()
-    if not p2.exists():
-        tpl = tpl.split("<!-- PART II -->")[0] + (REPORT / "part2_pending.md").read_text()
-    else:
         tpl = tpl.replace("<!-- PART II -->", "")
+    else:
+        tpl = tpl.split("<!-- PART II -->")[0] + (REPORT / "part2_pending.md").read_text()
     md = render(tpl, ctx)
-    (REPORT / "ps05_report.md").write_text(md)
-    html = REPORT / "ps05_report.html"
-    subprocess.run(["pandoc", str(REPORT / "ps05_report.md"), "-o", str(html), "--standalone", "--mathml",
+    (REPORT / f"{stem}.md").write_text(md)
+    html = REPORT / f"{stem}.html"
+    subprocess.run(["pandoc", str(REPORT / f"{stem}.md"), "-o", str(html), "--standalone", "--mathml",
                     "--embed-resources", f"--resource-path={L.OUT}:{REPORT}", "--css", str(REPORT / "style.css"),
                     "--metadata", "pagetitle=Problem Set: Prediction"], check=True)
-    pdf = REPORT / "ps05_report.pdf"
+    pdf = REPORT / f"{stem}.pdf"
     js = f"""
 const {{ chromium }} = require('playwright');
 (async () => {{
